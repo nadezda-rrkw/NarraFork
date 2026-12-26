@@ -124,6 +124,22 @@ test("a late cancellation skips the diff but preserves an applied remote Write",
 	expect(result.metadata).not.toHaveProperty("linesRemoved");
 });
 
+test("remote Write leaves creating the parent directory to writeFileBytes", async () => {
+	const f = fixture();
+	const mkdirp = spyOn(f.backend, "mkdirp");
+	try {
+		const result = await writeTool.execute(
+			{ file_path: "/remote/new/deep/b.txt", content: "created" },
+			f.context(),
+		);
+		expect(result.isError).not.toBe(true);
+		expect(new TextDecoder().decode(f.files.get("/remote/new/deep/b.txt"))).toBe("created");
+		expect(mkdirp).not.toHaveBeenCalled();
+	} finally {
+		mkdirp.mockRestore();
+	}
+});
+
 test("a failed diff after remote dispatch keeps the applied Edit receipt", async () => {
 	const f = fixture();
 	const ctx = f.context();
